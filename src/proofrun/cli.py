@@ -17,6 +17,23 @@ from .artifact import (
     load_artifact_file,
     verify_artifact,
 )
+from .baseline import (
+    list_baselines,
+    resolve_artifact_ref,
+    resolve_baseline_artifact,
+    set_baseline,
+    show_baseline,
+)
+from .compare import compare_artifacts, format_comparison_report
+from .gate import (
+    GATE_ERROR,
+    GATE_FAIL,
+    GATE_INCONCLUSIVE,
+    GATE_PASS,
+    evaluate_gate,
+    format_gate_report,
+    load_policy,
+)
 from .constants import (
     DEFAULT_MAX_OUTPUT_BYTES,
     DEFAULT_PLAN_FILENAME,
@@ -320,6 +337,87 @@ def _cmd_replay(args: argparse.Namespace) -> int:
     return EXIT_PASSED
 
 
+def _cmd_baseline(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    action = args.baseline_action
+    if action == "set":
+        rec = set_baseline(root, args.name, args.run_ref, replace=args.replace)
+        if args.json:
+            _print_json(rec)
+        else:
+            print(f"Baseline {rec['name']!r} set to run {rec['run_id']} ({rec['verdict']})")
+            print(f"Artifact digest: {rec['artifact_digest']}")
+        return EXIT_PASSED
+    if action == "list":
+        recs = list_baselines(root)
+        if args.json:
+            _print_json({"baselines": recs})
+        elif not recs:
+            print("No baselines registered for this project.")
+        else:
+            for r in recs:
+                print(f"{r['name']}  run={r['run_id']}  verdict={r['verdict']}  plan={r['plan_name']}")
+        return EXIT_PASSED
+    rec = show_baseline(root, args.name)
+    if args.json:
+        _print_json(rec)
+    else:
+        print(f"Baseline: {rec['name']}")
+        print(f"  Run ID:   {rec['run_id']}")
+        print(f"  Verdict:  {rec['verdict']}")
+        print(f"  Plan:     {rec['plan_name']}")
+        print(f"  Digest:   {rec['artifact_digest']}")
+    return EXIT_PASSED
+
+
+def _cmd_compare(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    if args.baseline:
+        base_art = resolve_baseline_artifact(root, args.baseline)
+        cand_ref = args.candidate or args.original
+        if not cand_ref:
+            raise PlanError("Candidate run ID or artifact path is required.")
+        cand_art, _ = resolve_artifact_ref(root, cand_ref)
+    else:
+        if not args.original or not args.candidate:
+            raise PlanError("Provide two artifacts/run IDs, or use --baseline NAME --candidate RUN.")
+        base_art, _ = resolve_artifact_ref(root, args.original)
+        cand_art, _ = resolve_artifact_ref(root, args.candidate)
+
+    report = compare_artifacts(base_art, cand_art)
+    if args.output:
+        write_json_atomic(Path(args.output), report, allow_overwrite=False)
+    if args.json:
+        _print_json(report)
+    else:
+        print(format_comparison_report(report))
+    return EXIT_PASSED
+
+
+def _cmd_gate(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    cand_art, _ = resolve_artifact_ref(root, args.candidate)
+    base_art = resolve_baseline_artifact(root, args.baseline) if args.baseline else None
+    policy = load_policy(Path(args.policy)) if args.policy else None
+
+    record = evaluate_gate(cand_art, baseline=base_art, policy=policy)
+    if args.output:
+        write_json_atomic(Path(args.output), record, allow_overwrite=False)
+    if args.json:
+        _print_json(record)
+    else:
+        print(format_gate_report(record))
+
+    verdict = record["verdict"]
+    if verdict == GATE_PASS:
+        return EXIT_PASSED
+    if verdict == GATE_FAIL:
+        return EXIT_FAILED
+    if verdict == GATE_INCONCLUSIVE:
+        return EXIT_INCOMPLETE
+    return EXIT_ERROR
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="proofrun",
@@ -402,6 +500,43 @@ def build_parser() -> argparse.ArgumentParser:
     p_rep.add_argument("--authorize", action="store_true")
     p_rep.add_argument("--json", action="store_true")
     p_rep.set_defaults(func=_cmd_replay)
+
+    p_base = sub.add_parser("baseline", help="Manage named verification baselines.")
+    base_sub = p_base.add_subparsers(dest="baseline_action", required=True)
+    pb_set = base_sub.add_parser("set", help="Register a run or artifact as a named baseline.")
+    pb_set.add_argument("name")
+    pb_set.add_argument("run_ref")
+    pb_set.add_argument("--root", default=".")
+    pb_set.add_argument("--replace", action="store_true")
+    pb_set.add_argument("--json", action="store_true")
+    pb_set.set_defaults(func=_cmd_baseline)
+    pb_list = base_sub.add_parser("list", help="List registered baselines.")
+    pb_list.add_argument("--root", default=".")
+    pb_list.add_argument("--json", action="store_true")
+    pb_list.set_defaults(func=_cmd_baseline)
+    pb_show = base_sub.add_parser("show", help="Show details of a registered baseline.")
+    pb_show.add_argument("name")
+    pb_show.add_argument("--root", default=".")
+    pb_show.add_argument("--json", action="store_true")
+    pb_show.set_defaults(func=_cmd_baseline)
+
+    p_cmp = sub.add_parser("compare", help="Compare two verification artifacts or a baseline and candidate.")
+    p_cmp.add_argument("original", nargs="?")
+    p_cmp.add_argument("candidate", nargs="?")
+    p_cmp.add_argument("--baseline", default=None)
+    p_cmp.add_argument("--root", default=".")
+    p_cmp.add_argument("--output", default=None)
+    p_cmp.add_argument("--json", action="store_true")
+    p_cmp.set_defaults(func=_cmd_compare)
+
+    p_gate = sub.add_parser("gate", help="Evaluate a candidate artifact against a declarative release policy.")
+    p_gate.add_argument("candidate")
+    p_gate.add_argument("--baseline", default=None)
+    p_gate.add_argument("--policy", default=None)
+    p_gate.add_argument("--root", default=".")
+    p_gate.add_argument("--output", default=None)
+    p_gate.add_argument("--json", action="store_true")
+    p_gate.set_defaults(func=_cmd_gate)
 
     return parser
 
