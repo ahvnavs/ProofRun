@@ -88,6 +88,8 @@ def show_baseline(project_root: Path, name: str) -> dict[str, Any]:
     bpath = _baselines_dir(project_root) / f"{name}.json"
     if not bpath.exists():
         raise StorageError(f"Baseline not found: {name!r}")
+    if bpath.is_symlink():
+        raise StorageError(f"Refusing to load baseline through symlink: {name!r}")
     record = load_artifact_file(bpath)
     if record.get("artifact_type") != "proofrun.baseline":
         raise ArtifactError(f"Corrupted baseline record for {name!r}.")

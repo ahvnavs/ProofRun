@@ -12,7 +12,7 @@ from typing import Any
 from . import __version__
 from .artifact import compute_content_digest, verify_artifact
 from .compare import CMP_CHANGED_DEFINITION, CMP_NEWLY_FAILING, compare_artifacts
-from .constants import STATUS_INTERRUPTED, STATUS_PASS, STATUS_SKIPPED, VERDICT_PASSED
+from .constants import MAX_PLAN_INPUT_BYTES, STATUS_INTERRUPTED, STATUS_PASS, STATUS_SKIPPED, VERDICT_PASSED
 from .errors import PlanError
 
 POLICY_SCHEMA_VERSION = "1.0"
@@ -68,6 +68,10 @@ def load_policy(policy_path: Path) -> ReleasePolicy:
     """Load and strictly validate a TOML release policy."""
     if not policy_path.exists() or not policy_path.is_file():
         raise PlanError(f"Release policy file not found: {policy_path}")
+    if policy_path.is_symlink():
+        raise PlanError(f"Refusing to load release policy through symlink: {policy_path}")
+    if policy_path.stat().st_size > MAX_PLAN_INPUT_BYTES:
+        raise PlanError(f"Release policy exceeds maximum allowed size ({MAX_PLAN_INPUT_BYTES} bytes).")
     try:
         data = tomllib.loads(policy_path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
@@ -102,9 +106,15 @@ def load_policy(policy_path: Path) -> ReleasePolicy:
     req_ids = data.get("required_check_ids", [])
     if not isinstance(req_ids, list) or not all(isinstance(x, str) and x.strip() for x in req_ids):
         raise PlanError("Policy 'required_check_ids' must be a list of non-empty strings.")
+    if len(set(req_ids)) != len(req_ids):
+        raise PlanError("Policy 'required_check_ids' contains duplicate check IDs.")
 
     approved_digest = data.get("approved_plan_digest")
-    if approved_digest is not None and (not isinstance(approved_digest, str) or len(approved_digest) != 64):
+    if approved_digest is not None and (
+        not isinstance(approved_digest, str)
+        or len(approved_digest) != 64
+        or not all(ch in "0123456789abcdefABCDEF" for ch in approved_digest)
+    ):
         raise PlanError("Policy 'approved_plan_digest' must be a 64-character SHA-256 hex string.")
 
     return ReleasePolicy(
