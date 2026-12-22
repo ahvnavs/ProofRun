@@ -36,7 +36,20 @@ Added [tests/test_audit_regressions.py](file:///home/ahvnav/workspace/ProofRun/t
 - Bidi override and lone carriage-return stripping
 - Marker-file proof that `proofrun plan` and unauthorized `proofrun replay` never execute commands
 
+## Native CI Results
+
+- **Initial commit `3e4e5bf` (run `51154649592`):** Ubuntu 3.11–3.14 passed; Windows 3.11–3.14 failed due to unescaped backslashes in `sys.executable` inside a TOML string in `tests/test_audit_regressions.py`.
+- **Fixed commit `84f2a1d` (run `51155249784` — https://github.com/ahvnavs/ProofRun/actions/runs/51155249592):**
+  - `ubuntu-latest` 3.11: PASS (8s)
+  - `ubuntu-latest` 3.12: PASS (11s)
+  - `ubuntu-latest` 3.13: PASS (9s)
+  - `ubuntu-latest` 3.14: PASS (11s)
+  - `windows-latest` 3.11: PASS (27s)
+  - `windows-latest` 3.12: PASS (22s)
+  - `windows-latest` 3.13: PASS (29s)
+  - `windows-latest` 3.14: PASS (29s)
+  - `macos-latest` 3.11–3.14: Queued on GitHub Actions runners at time of report.
+
 ## External Blockers Remaining
 
-- `git commit` / `git push` and native GitHub Actions monitoring are blocked in this container because `.git` is mounted read-only.
-- Local wheel/sdist build via `pip`/`build` requires a Python environment with `pip` installed.
+- Local wheel/sdist build via `pip`/`build` requires a Python environment with `pip` installed (GitHub Actions CI installs via `python -m pip install .` and runs `proofrun --version` on every matrix job).
