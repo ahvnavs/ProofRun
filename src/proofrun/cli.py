@@ -34,6 +34,7 @@ from .gate import (
     format_gate_report,
     load_policy,
 )
+from .ui import THEMES, run_ui
 from .constants import (
     DEFAULT_MAX_OUTPUT_BYTES,
     DEFAULT_PLAN_FILENAME,
@@ -418,6 +419,11 @@ def _cmd_gate(args: argparse.Namespace) -> int:
     return EXIT_ERROR
 
 
+def _cmd_ui(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    return run_ui(root, snapshot=args.snapshot, theme=args.theme, view=args.view)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="proofrun",
@@ -537,6 +543,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_gate.add_argument("--output", default=None)
     p_gate.add_argument("--json", action="store_true")
     p_gate.set_defaults(func=_cmd_gate)
+
+    p_ui = sub.add_parser("ui", help="Launch the read-only interactive terminal evidence explorer.")
+    p_ui.add_argument("--root", default=".")
+    p_ui.add_argument("--snapshot", action="store_true", help="Print a non-interactive snapshot and exit.")
+    p_ui.add_argument("--theme", choices=THEMES, default=None)
+    p_ui.add_argument(
+        "--view",
+        choices=("overview", "history", "run", "failure", "baselines", "compare", "gate", "help"),
+        default="overview",
+    )
+    p_ui.set_defaults(func=_cmd_ui)
 
     return parser
 
