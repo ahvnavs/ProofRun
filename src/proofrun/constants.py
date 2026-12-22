@@ -1,0 +1,96 @@
+"""Constants, schema versions, bounds, and status definitions for ProofRun."""
+
+from __future__ import annotations
+
+PLAN_SCHEMA_VERSION = "1.0"
+ARTIFACT_SCHEMA_VERSION = "1.0"
+CAPSULE_SCHEMA_VERSION = "1.0"
+
+SUPPORTED_PLAN_SCHEMAS = frozenset({PLAN_SCHEMA_VERSION})
+SUPPORTED_ARTIFACT_SCHEMAS = frozenset({ARTIFACT_SCHEMA_VERSION})
+SUPPORTED_CAPSULE_SCHEMAS = frozenset({CAPSULE_SCHEMA_VERSION})
+
+DEFAULT_PLAN_FILENAME = "proofrun.toml"
+DEFAULT_TIMEOUT_SECONDS = 60.0
+MIN_TIMEOUT_SECONDS = 0.1
+MAX_TIMEOUT_SECONDS = 3600.0
+
+DEFAULT_MAX_OUTPUT_BYTES = 65_536  # 64 KiB per stream
+MIN_MAX_OUTPUT_BYTES = 256
+MAX_MAX_OUTPUT_BYTES = 1_048_576  # 1 MiB per stream
+
+MAX_ARTIFACT_INPUT_BYTES = 10_485_760  # 10 MiB
+MAX_PLAN_INPUT_BYTES = 262_144  # 256 KiB
+MAX_PLAN_CHECKS = 200
+MAX_JSON_NESTING_DEPTH = 32
+MAX_FINGERPRINT_FILES = 500
+MAX_FINGERPRINT_FILE_BYTES = 524_288  # 512 KiB per file
+MAX_HISTORY_DISPLAY = 100
+
+IGNORED_DIRS = frozenset(
+    {
+        ".git",
+        ".hg",
+        ".svn",
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        "node_modules",
+        ".venv",
+        "venv",
+        "dist",
+        "build",
+        ".eggs",
+    }
+)
+
+# Check result statuses
+STATUS_PASS = "PASS"
+STATUS_FAIL = "FAIL"
+STATUS_TIMEOUT = "TIMEOUT"
+STATUS_ERROR = "ERROR"
+STATUS_SKIPPED = "SKIPPED"
+STATUS_INTERRUPTED = "INTERRUPTED"
+
+VALID_CHECK_STATUSES = frozenset(
+    {
+        STATUS_PASS,
+        STATUS_FAIL,
+        STATUS_TIMEOUT,
+        STATUS_ERROR,
+        STATUS_SKIPPED,
+        STATUS_INTERRUPTED,
+    }
+)
+
+# Overall run verdicts
+VERDICT_PASSED = "PASSED"
+VERDICT_FAILED = "FAILED"
+VERDICT_INCOMPLETE = "INCOMPLETE"
+VERDICT_ERROR = "ERROR"
+
+VALID_VERDICTS = frozenset(
+    {
+        VERDICT_PASSED,
+        VERDICT_FAILED,
+        VERDICT_INCOMPLETE,
+        VERDICT_ERROR,
+    }
+)
+
+# Replay comparison outcomes
+REPLAY_MATCHING_OUTCOME = "MATCHING_OUTCOME"
+REPLAY_DIFFERENT_OUTCOME = "DIFFERENT_OUTCOME"
+REPLAY_ENVIRONMENT_MISMATCH = "ENVIRONMENT_MISMATCH"
+REPLAY_INCONCLUSIVE = "INCONCLUSIVE"
+REPLAY_ERROR = "REPLAY_ERROR"
+
+# Process exit codes
+EXIT_PASSED = 0
+EXIT_FAILED = 1
+EXIT_INCOMPLETE = 2
+EXIT_ERROR = 3
+EXIT_USAGE = 4
+EXIT_INVALID_ARTIFACT = 5
+EXIT_AUTHORIZATION_REQUIRED = 6
