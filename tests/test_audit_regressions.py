@@ -114,13 +114,14 @@ class TestAuditHardeningRegressions(unittest.TestCase):
     def test_plan_preview_and_unauthorized_replay_do_not_execute_marker(self) -> None:
         marker = self.root / "executed.marker"
         plan_file = self.root / "proofrun.toml"
+        exe = sys.executable.replace("\\", "/")
         plan_file.write_text(
             f'schema_version = "1.0"\n'
             f'name = "marker"\n'
             f'[[checks]]\n'
             f'id = "touch"\n'
             f'description = "Create marker file"\n'
-            f'command = ["{sys.executable}", "-c", "import pathlib; pathlib.Path(\'{marker.name}\').write_text(\'ran\')"]\n',
+            f'command = ["{exe}", "-c", "import pathlib; pathlib.Path(\'{marker.name}\').write_text(\'ran\')"]\n',
             encoding="utf-8",
         )
         r_plan = subprocess.run(
