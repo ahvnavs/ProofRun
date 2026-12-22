@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProofRun — Don't just say it works. Show the evidence.</title>
+  <meta name="description" content="Turn software verification claims into inspectable, reproducible execution evidence.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">ProofRun</a>
+      <nav aria-label="Primary">
+        <a href="#playground">Demo</a>
+        <a href="#install">Install</a>
+        <a href="#limits">Limitations</a>
+        <a href="https://github.com/ahvnavs/ProofRun">GitHub</a>
+        <button id="theme-toggle" class="btn-ghost" type="button" aria-label="Toggle color theme">Dark</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <h1>Don't just say it works. Show the evidence.</h1>
+      <p class="lead">
+        An AI coding assistant can claim "all tests passed." ProofRun runs the verification checks you declare,
+        records what actually happened in digest-verified JSON artifacts, exports portable failure capsules,
+        and evaluates explicit release-gate policies—locally, with zero runtime dependencies.
+      </p>
+      <div class="actions">
+        <a class="btn-primary" href="#playground">Try the demo</a>
+        <a class="btn-secondary" href="#install">Install v0.1.0</a>
+        <a class="btn-ghost" href="https://github.com/ahvnavs/ProofRun">View repository</a>
+      </div>
+    </section>
+
+    <section class="container section">
+      <h2>Claim vs. Recorded Evidence</h2>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Assistant claim</h3>
+          <p class="muted">"The bug is fixed, all tests pass, and the project is ready to ship."</p>
+          <p>No command list. No exit codes. No repository state. No reproducible evidence.</p>
+        </article>
+        <article class="card terminal">
+          <div class="term-title">proofrun check — recorded verdict</div>
+          <pre><code>Verdict: FAILED
+  [PASS] build       (req, exit=0, 0.142s)
+  [PASS] unit-tests  (req, exit=0, 0.418s)
+  [FAIL] integration (req, exit=1, 0.305s)</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section id="playground" class="container section">
+      <h2>Interactive Walkthrough <span class="badge">Simulated in browser</span></h2>
+      <p class="muted">
+        Explore how ProofRun tracks a baseline, flags a regression, fails a release gate, and verifies a fix.
+        Actions below run only in your browser—no local commands are executed.
+      </p>
+      <div class="controls" role="group" aria-label="Simulation controls">
+        <button type="button" class="btn-secondary" data-step="baseline">1. Stable baseline</button>
+        <button type="button" class="btn-secondary" data-step="regression">2. Introduce regression</button>
+        <button type="button" class="btn-secondary" data-step="fix">3. Apply fix</button>
+        <button type="button" class="btn-ghost" data-step="baseline">Reset</button>
+      </div>
+      <div class="card terminal">
+        <div id="sim-meta" class="term-title">Scenario: Stable baseline</div>
+        <pre id="sim-output"><code></code></pre>
+      </div>
+    </section>
+
+    <section id="install" class="container section">
+      <h2>Install ProofRun v0.1.0</h2>
+      <p>Distribution identity: <code>proofrun-cli</code> (zero runtime dependencies, Python 3.11+).</p>
+      <div class="card terminal copy-box">
+        <pre><code id="install-cmd">pipx install https://github.com/ahvnavs/ProofRun/releases/download/v0.1.0/proofrun_cli-0.1.0-py3-none-any.whl
+proofrun --version
+proofrun doctor</code></pre>
+        <button id="copy-install" type="button" class="btn-ghost">Copy</button>
+      </div>
+    </section>
+
+    <section id="limits" class="container section">
+      <h2>Privacy &amp; Limitations</h2>
+      <ul class="limits-list">
+        <li>Unsigned local SHA-256 digests confirm content consistency only, not author authenticity.</li>
+        <li>ProofRun is not an operating-system sandbox; executed commands run with caller privileges.</li>
+        <li>Secret redaction is best-effort; environment variables are excluded from capture.</li>
+        <li>A passing release gate means declared policy conditions were satisfied by available evidence—not total correctness.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <span>MIT License — <a href="https://github.com/ahvnavs/ProofRun">ahvnavs/ProofRun</a></span>
+    </div>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
