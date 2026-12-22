@@ -26,3 +26,32 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check CLI version
         run: proofrun --version
+
+  packaging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Verify wheel in clean venv outside checkout
+        run: |
+          python -m venv /tmp/venv-wheel
+          /tmp/venv-wheel/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/venv-wheel/bin/proofrun --version
+          /tmp/venv-wheel/bin/proofrun doctor --json
+          /tmp/venv-wheel/bin/proofrun ui --snapshot --theme mono --view overview
+      - name: Verify sdist in clean venv outside checkout
+        run: |
+          python -m venv /tmp/venv-sdist
+          /tmp/venv-sdist/bin/pip install dist/*.tar.gz
+          cd /tmp
+          /tmp/venv-sdist/bin/proofrun --version
+          /tmp/venv-sdist/bin/proofrun doctor --json
+          /tmp/venv-sdist/bin/proofrun ui --snapshot --theme mono --view overview
