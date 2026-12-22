@@ -21,7 +21,10 @@
   - `ubuntu-latest` Python 3.11–3.14: **4/4 PASS** (10s–18s)
   - `windows-latest` Python 3.11–3.14: **4/4 PASS** (25s–33s)
   - `macos-latest` Python 3.11–3.14: queued on GitHub Actions' runner pool (external runner queue limitation; no failures observed on any completed job)
-- **GitHub Pages:** Enabled with `build_type=workflow` and dispatched (`pages.yml`) after initial failure (`51158905560`) revealed Pages was not yet enabled on the repository.
+- **GitHub Pages (`51159592286`):** **PASS (completed)** — https://github.com/ahvnavs/ProofRun/actions/runs/51159592286 (HTTP/2 200 live at https://ahvnavs.github.io/ProofRun/)
+- **Public Release Checksum Verification (`v0.1.0`):**
+  - `proofrun_cli-0.1.0-py3-none-any.whl`: **OK** (`sha256sum -c SHA256SUMS.txt`)
+  - `proofrun_cli-0.1.0.tar.gz`: **OK** (`sha256sum -c SHA256SUMS.txt`)
 
 ## Test Summary
 - Local regression suite: **40/40 passed** (`unittest discover -s tests -v`).
